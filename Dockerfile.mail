@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+# https://stackoverflow.com/questions/44158085/sending-mail-using-gnu-mailutils-inside-docker-container/44164294
+# author: Gustavo Luvizotto Cesar
+# e-mail: g.luvizottocesar@utwente.nl
+# Usage: see README.md
+
+FROM ubuntu:22.04
+
+ARG buildtime_mail_passwd=""
+
+ENV MAILPASSWD=${buildtime_mail_passwd}
+
+ENV PATH="/usr/sbin:$PATH"
+ENV HOME /root
+
+RUN echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
+RUN apt-get update -y
+
+# https://www.makeuseof.com/install-configure-mutt-with-gmail-on-linux/
+# https://manpages.ubuntu.com/manpages/xenial/en/man5/muttrc-kz.5.html
+RUN apt-get install mutt -y
+
+RUN mkdir -p /root/.mutt/cache/headers
+RUN mkdir /root/.mutt/cache/bodies
+COPY mutt_certificates /root/.mutt_certificates
+COPY muttrc /root/.mutt/muttrc
+RUN echo "" >> /root/.mutt/muttrc
+RUN echo "set imap_pass = \"${MAILPASSWD}\"" >> /root/.mutt/muttrc
+RUN echo "set smtp_pass = \"${MAILPASSWD}\"" >> /root/.mutt/muttrc
+
+WORKDIR "/root"
